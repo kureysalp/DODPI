@@ -15,13 +15,15 @@ use std::time::{Duration, Instant};
 use dodpi_control::{ControlError, Controller, Failure, ServiceStatus};
 use eframe::egui;
 
-use model::{Model, Operation};
+use model::{Model, Operation, StatusLabel, View};
 
 pub use ui::WINDOW_SIZE;
 
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
-/// The longest double-click with Windows' default setting.
-const DOUBLE_CLICK: Duration = Duration::from_millis(500);
+/// How long the controls stay disabled after the service has changed. The button
+/// has just turned from Start into Stop or back, so the end of a double-click, or
+/// one more impatient click, would undo what was asked for.
+const SETTLE_TIME: Duration = Duration::from_millis(500);
 
 /// Opens the window and returns once it is closed.
 pub fn run(controller: Arc<dyn Controller>) -> eframe::Result {
@@ -50,7 +52,9 @@ pub fn run(controller: Arc<dyn Controller>) -> eframe::Result {
 pub struct App {
     shared: Arc<Shared>,
     focus: ui::Focus,
-    last_operation: Option<Instant>,
+    /// Whether a change was going on when the window was last drawn.
+    changing: bool,
+    settled_at: Option<Instant>,
     /// Dropping this ends the polling thread.
     _polling: mpsc::Sender<()>,
 }
@@ -77,30 +81,41 @@ impl App {
         Self {
             shared,
             focus: ui::Focus::default(),
-            last_operation: None,
+            changing: false,
+            settled_at: None,
             _polling: polling,
         }
     }
 
     /// Draws the window contents.
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        let view = self.shared.model().view();
+        let mut view = self.shared.model().view();
+        self.let_settle(&mut view, ui.ctx());
         let Some(operation) = ui::show(ui, &view, &mut self.focus) else {
             return;
         };
-        // Starting can be quicker than a double-click, whose second half would
-        // then press Stop.
-        if self
-            .last_operation
-            .is_some_and(|at| at.elapsed() < DOUBLE_CLICK)
-        {
-            return;
-        }
         if self.shared.model().begin(operation) {
-            self.last_operation = Some(Instant::now());
+            self.changing = true; // It may be over before the next frame.
             let shared = self.shared.clone();
             thread::spawn(move || shared.run(operation));
             ui.ctx().request_repaint();
+        }
+    }
+
+    /// Keeps the controls disabled for [`SETTLE_TIME`] after a change.
+    fn let_settle(&mut self, view: &mut View, ctx: &egui::Context) {
+        let now = Instant::now();
+        if !view.enabled {
+            self.changing = view.status != StatusLabel::Checking;
+        } else if std::mem::take(&mut self.changing) {
+            self.settled_at = Some(now + SETTLE_TIME);
+        }
+        match self.settled_at {
+            Some(at) if now < at => {
+                view.enabled = false;
+                ctx.request_repaint_after(at - now);
+            }
+            _ => self.settled_at = None,
         }
     }
 }

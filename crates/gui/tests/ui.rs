@@ -89,6 +89,10 @@ impl Window {
         }
     }
 
+    fn wait_enabled(&mut self, label: &str) {
+        self.wait(label, |w| w.enabled(label));
+    }
+
     fn ticked(&self) -> Option<Toggled> {
         self.node(CHECKBOX).accesskit_node().toggled()
     }
@@ -118,8 +122,8 @@ fn starts_and_stops_the_service() {
 
     w.service.hold(false);
     w.wait_for("Active");
-    assert!(w.enabled("Stop"));
-    assert!(w.enabled(CHECKBOX));
+    w.wait_enabled("Stop");
+    w.wait_enabled(CHECKBOX);
 
     w.pause();
     w.service.hold(true);
@@ -128,7 +132,7 @@ fn starts_and_stops_the_service() {
     assert!(!w.enabled("Stop"));
     w.service.hold(false);
     w.wait_for("Inactive");
-    assert!(w.enabled("Start"));
+    w.wait_enabled("Start");
     assert_eq!(w.service.calls(), ["start", "stop"]);
 }
 
@@ -147,7 +151,7 @@ fn the_checkbox_changes_once_confirmed() {
 
     w.service.hold(false);
     w.wait("tick", |w| w.ticked() == Some(Toggled::True));
-    assert!(w.enabled(CHECKBOX));
+    w.wait_enabled(CHECKBOX);
 
     w.pause();
     w.click(CHECKBOX);
@@ -162,7 +166,7 @@ fn a_declined_prompt_leaves_the_checkbox_as_it_was() {
     w.click(CHECKBOX);
     w.wait_for("Could not turn on \"Start with Windows\". Administrator permission was declined.");
     assert_eq!(w.ticked(), Some(Toggled::False));
-    assert!(w.enabled(CHECKBOX));
+    w.wait_enabled(CHECKBOX);
     assert!(w.shows("Inactive"));
 }
 
@@ -234,7 +238,8 @@ fn works_with_the_keyboard_alone() {
     w.wait_for("Starting…");
     w.service.hold(false);
     w.wait_for("Active");
-    // The focus comes back after the button was disabled.
+    // The focus comes back once the button is enabled again.
+    w.wait_enabled("Stop");
     w.harness.step();
     assert!(w.node("Stop").is_focused());
 
@@ -348,7 +353,7 @@ fn follows_the_service_while_a_checkbox_change_is_pending() {
     w.service.hold(false);
     w.wait("tick", |w| w.ticked() == Some(Toggled::True));
     assert!(w.shows("Inactive"));
-    assert!(w.enabled("Start"));
+    w.wait_enabled("Start");
 }
 
 #[test]
@@ -551,7 +556,7 @@ fn recovers_from_a_panic_in_an_operation() {
     w.click("Start");
     w.wait("recovery", |w| !w.shows("Starting…"));
     assert!(w.shows("Inactive"));
-    assert!(w.enabled("Start"));
+    w.wait_enabled("Start");
 }
 
 #[test]
@@ -562,4 +567,36 @@ fn recovers_from_a_panic_while_reading_the_status() {
     w.service.set_status_panics(false);
     w.service.set_status(ServiceState::Stopped, false);
     w.wait_for("Inactive");
+}
+
+#[test]
+fn the_button_stays_disabled_until_a_change_has_settled() {
+    let mut w = Window::open(MockController::new(ServiceState::Stopped, false));
+    assert!(w.enabled("Start"), "nothing has changed yet");
+    w.service.hold(true);
+    w.click("Start");
+    w.wait_for("Starting…");
+    w.pause(); // Slower than any double-click.
+    assert!(!w.enabled("Start"));
+    w.click("Start"); // Impatient.
+
+    w.service.hold(false);
+    w.wait_for("Active");
+    let active = Instant::now();
+    assert!(!w.enabled("Stop"));
+    assert!(!w.enabled(CHECKBOX));
+    w.click("Stop"); // Just too late to be meant.
+    w.wait_enabled("Stop");
+    assert!(active.elapsed() >= Duration::from_millis(400));
+    assert!(w.enabled(CHECKBOX));
+    assert_eq!(w.service.calls(), ["start"]);
+}
+
+#[test]
+fn a_change_from_outside_settles_too() {
+    let mut w = Window::open(MockController::new(ServiceState::Stopping, false));
+    w.service.set_status(ServiceState::Stopped, false);
+    w.wait_for("Inactive");
+    assert!(!w.enabled("Start"));
+    w.wait_enabled("Start");
 }
