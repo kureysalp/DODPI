@@ -50,7 +50,7 @@ try {
     Set-Content (Join-Path $dist 'THIRD-PARTY-LICENSES.txt') "DODPI contains these packages.`n$($notices -join "`n")" -Encoding utf8
 
     $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-    Set-Content (Join-Path $dist 'SHA256SUMS.txt') "$hash  dodpi.exe" -Encoding ascii
+    Set-Content (Join-Path $dist 'SHA256SUMS.txt') "$hash  dodpi.exe`n" -Encoding ascii -NoNewline # sha256sum rejects CRLF
     Get-ChildItem $dist | Select-Object Name, Length
 } finally {
     Remove-Item Env:RUSTFLAGS, Env:CARGO_TARGET_DIR, Env:DODPI_BUILT_IN_SERVICE -ErrorAction SilentlyContinue
