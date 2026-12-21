@@ -8,6 +8,19 @@ It is inspired by
 not load a kernel driver, change proxy settings or look at other programs'
 connections. Some games refuse to run next to tools that do.
 
+## Disclaimer
+
+**Use DODPI at your own risk.** This project and its owner are not responsible
+for banned or suspended accounts, or for any other loss or damage that comes
+from using it.
+
+DODPI does not use WinDivert, the network driver of GoodbyeDPI and similar
+tools, which players' reports link to anti-cheat detections. It loads no driver
+at all and does not touch the traffic of games. That is not a promise that every
+game accepts it: anti-cheats do not publish what they look for, and DODPI has
+not been tested with them. To be safe, press **Stop** before you play online
+games.
+
 ## Using it
 
 Windows 11, 64-bit. Windows 10 should work too but has not been tested.
