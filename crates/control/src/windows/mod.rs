@@ -36,6 +36,15 @@ fn helper() -> Result<PathBuf, ControlError> {
         .map_err(|e| ControlError::Failed(format!("Could not locate DODPI: {e}")))
 }
 
+/// The program to run elevated for an existing service: its own copy, because
+/// other programs of the user could have replaced the one next to the interface.
+fn installed_helper() -> Result<PathBuf, ControlError> {
+    match install::installed_exe() {
+        Ok(exe) if exe.is_file() => Ok(exe),
+        _ => helper(),
+    }
+}
+
 fn run_helper(helper: &Path, arguments: &str) -> Result<(), ControlError> {
     if !helper.is_file() {
         return Err(ControlError::HelperMissing(helper.to_owned()));
@@ -62,15 +71,18 @@ pub(crate) fn start() -> Result<(), ControlError> {
     let helper = helper()?;
     let installed = scm::status()?.state != ServiceState::NotInstalled;
     if installed && install::is_current(&helper) {
-        Ok(scm::start()?)
-    } else {
-        run_helper(&helper, "install --start")
+        match scm::start() {
+            // An install that was cut short has not given users this right yet.
+            Err(e) if e.failure == Failure::NeedsAdmin => {}
+            result => return Ok(result?),
+        }
     }
+    run_helper(&helper, "install --start")
 }
 
 pub(crate) fn stop() -> Result<(), ControlError> {
     match scm::stop() {
-        Err(e) if e.failure == Failure::NeedsAdmin => run_helper(&helper()?, "stop"),
+        Err(e) if e.failure == Failure::NeedsAdmin => run_helper(&installed_helper()?, "stop"),
         result => Ok(result?),
     }
 }
@@ -80,12 +92,11 @@ pub(crate) fn set_autostart(enabled: bool) -> Result<(), ControlError> {
     if status.autostart == enabled {
         return Ok(()); // also "off" while not installed: nothing to prompt for
     }
-    let arguments = match (status.state, enabled) {
-        (ServiceState::NotInstalled, _) => "install --autostart on",
-        (_, true) => "autostart on",
-        (_, false) => "autostart off",
-    };
-    run_helper(&helper()?, arguments)
+    match (status.state, enabled) {
+        (ServiceState::NotInstalled, _) => run_helper(&helper()?, "install --autostart on"),
+        (_, true) => run_helper(&installed_helper()?, "autostart on"),
+        (_, false) => run_helper(&installed_helper()?, "autostart off"),
+    }
 }
 
 #[cfg(test)]

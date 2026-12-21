@@ -80,6 +80,10 @@ name and is inspected too, so it is fragmented as well.
 * With Windows Fast Startup, "Shut down" hibernates services instead of stopping
   them, so a running service is still running after the next start, whatever the
   autostart setting. "Restart" is a real restart.
+* If the service dies and Windows cannot restart it, for example because an
+  antivirus removed the program, the DNS policy stays until the next restart of
+  the PC and Discord names do not resolve. Pressing Start repairs it, and so does
+  `dodpi-service uninstall`.
 * Discord's upload storage (`storage.googleapis.com`) is a Google address and is
   deliberately left alone.
 

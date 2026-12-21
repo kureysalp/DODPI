@@ -47,6 +47,9 @@ const MIN_TTL: Duration = Duration::from_secs(5);
 const MAX_TTL: Duration = Duration::from_secs(3600);
 /// How long a failed lookup or a missing name is remembered.
 const FAILURE_TTL: Duration = Duration::from_secs(3);
+/// How long to go on with an old address before looking it up again. Longer,
+/// because finding out that no DNS server answers takes several seconds.
+const OLD_ADDRESS_TTL: Duration = Duration::from_secs(60);
 const MAX_CACHED_NAMES: usize = 256;
 
 pub(crate) struct Resolver {
@@ -104,7 +107,11 @@ impl Resolver {
                 Err(e) => {
                     // An expired address most likely still works, so keep it.
                     debug!("cannot resolve {name}: {e}");
-                    FAILURE_TTL
+                    if entry.addresses.is_empty() {
+                        FAILURE_TTL
+                    } else {
+                        OLD_ADDRESS_TTL
+                    }
                 }
             };
             entry.expires = Some(Instant::now() + ttl);

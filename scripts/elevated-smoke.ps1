@@ -31,8 +31,14 @@ $RuleTables = @(
 $script:Passed = 0
 $script:Failed = 0
 
+# Never throws: a log that is locked or cannot grow must not prevent clean up.
 function Write-Log([string] $Text) {
-    Add-Content -LiteralPath $LogPath -Value $Text -Encoding utf8
+    foreach ($attempt in 1..5) {
+        try {
+            Add-Content -LiteralPath $LogPath -Value $Text -Encoding utf8
+            break
+        } catch { Start-Sleep -Milliseconds 100 }
+    }
     Write-Host $Text
 }
 
@@ -188,12 +194,18 @@ try {
             $_.Namespace -contains '.discord.com' -and "$($_.NameServers)" -eq $RelayIp }).Count -eq 1
     }
     Test-That 'rule key is volatile' {
-        # A volatile key refuses to get a permanent child.
+        # A volatile key refuses to get a permanent child. Any other error, or
+        # no rule at all, is a failure.
+        $rule = @(Get-OurRules)[0]
+        if (-not $rule) { throw 'there is no rule' }
         try {
-            $child = New-Item -Path "$(@(Get-OurRules)[0].PSPath)\x"
+            $child = New-Item -Path "$($rule.PSPath)\x"
             Remove-Item -LiteralPath $child.PSPath
             $false
-        } catch { $true }
+        } catch {
+            if (($_.Exception.HResult -band 0xFFFF) -ne 1021) { throw } # ERROR_CHILD_MUST_BE_VOLATILE
+            $true
+        }
     }
     Test-DiscordGoesToRelay
     Test-That 'a subdomain resolves to the relay' { "$(Get-Addresses 'gateway.discord.gg')" -eq $RelayIp }
@@ -235,7 +247,8 @@ try {
         if ($unsafe) { "$unsafe" } else { $true }
     }
     Test-That 'users cannot write to the DNS rule' {
-        $access = (Get-Acl -LiteralPath @(Get-OurRules)[0].PSPath).GetAccessRules(
+        # -LiteralPath does not find registry keys in Windows PowerShell 5.1.
+        $access = (Get-Acl -Path @(Get-OurRules)[0].PSPath).GetAccessRules(
             $true, $true, [Security.Principal.SecurityIdentifier])
         $unsafe = $access | Where-Object {
             $_.IdentityReference.Value -in 'S-1-5-4', 'S-1-5-11', 'S-1-5-32-545', 'S-1-1-0' -and

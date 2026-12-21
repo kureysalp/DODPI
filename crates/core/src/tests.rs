@@ -337,6 +337,64 @@ async fn a_repeated_hello_is_fragmented_too() {
     assert_eq!(seen, GREETING);
 }
 
+#[tokio::test]
+async fn a_server_lost_mid_transfer_ends_the_client_connection() {
+    let data = vec![7; 500_000];
+    let hello = client_hello("discord.com", 0);
+    for reset in [false, true] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let upstream = Upstream::Fixed(vec![listener.local_addr().unwrap()]);
+        let (_, relay) = start_relay(upstream, 443).await;
+        let connecting = greeted(relay, &hello);
+        let serving = async {
+            let (mut server, _) = listener.accept().await.unwrap();
+            server
+                .read_buf(&mut Vec::with_capacity(4096))
+                .await
+                .unwrap();
+            server.write_all(GREETING).await.unwrap();
+            server
+        };
+        let (mut client, mut server) = tokio::join!(connecting, serving);
+
+        let sending = server.write_all(&data);
+        let mut received = vec![0; data.len()];
+        let (sent, _) = tokio::join!(sending, client.read_exact(&mut received));
+        sent.unwrap();
+        assert!(received == data);
+        if reset {
+            SockRef::from(&server)
+                .set_linger(Some(Duration::ZERO))
+                .unwrap();
+        }
+        drop(server);
+        expect_closed(&mut client).await;
+    }
+}
+
+#[tokio::test]
+async fn at_the_limit_connections_wait_their_turn() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let limit = Arc::new(Semaphore::new(1));
+    tokio::spawn(accept_loop(listener, limit, |mut stream| async move {
+        stream.write_all(b"hi").await.unwrap();
+        let _ = stream.read(&mut [0; 1]).await; // until the client leaves
+    }));
+
+    let mut first = TcpStream::connect(addr).await.unwrap();
+    first.read_exact(&mut [0; 2]).await.unwrap();
+    let mut second = TcpStream::connect(addr).await.unwrap();
+    let mut greeting = [0; 2];
+    let early = timeout(Duration::from_millis(200), second.read(&mut greeting)).await;
+    assert!(early.is_err(), "served beyond the limit");
+
+    drop(first);
+    let served = timeout(Duration::from_secs(5), second.read_exact(&mut greeting)).await;
+    served.expect("never served").unwrap();
+    assert_eq!(&greeting, b"hi");
+}
+
 // --- Engine ---
 
 fn local_config(relay_ports: Vec<u16>) -> EngineConfig {

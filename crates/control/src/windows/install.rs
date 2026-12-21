@@ -68,9 +68,13 @@ pub fn install(autostart: Option<bool>, start: bool) -> Result<(), Error> {
     if was_running {
         scm::stop()?;
     }
-    copy_programs(&source, &dir)
-        .map_err(|e| Error::new(Failure::Files, format!("{}: {e}", dir.display())))?;
-    scm::register(&dir.join(SERVICE_EXE), autostart)?;
+    let updated = copy_programs(&source, &dir)
+        .map_err(|e| Error::new(Failure::Files, format!("{}: {e}", dir.display())))
+        .and_then(|()| scm::register(&dir.join(SERVICE_EXE), autostart));
+    if updated.is_err() && was_running {
+        let _ = scm::start(); // Better the old version than none.
+    }
+    updated?;
     if start || was_running {
         scm::start()?;
     }
