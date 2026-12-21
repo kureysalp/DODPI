@@ -68,7 +68,11 @@ pub trait Controller: Send + Sync {
 
 /// The real implementation.
 #[derive(Debug, Default)]
-pub struct SystemController;
+pub struct SystemController {
+    /// The contents of `dodpi-service.exe`, if it is part of the interface.
+    /// Without it, the file has to be next to the interface.
+    pub built_in_helper: Option<&'static [u8]>,
+}
 
 #[cfg(windows)]
 impl Controller for SystemController {
@@ -76,13 +80,13 @@ impl Controller for SystemController {
         windows::status()
     }
     fn start(&self) -> Result<(), ControlError> {
-        windows::start()
+        windows::start(self.built_in_helper)
     }
     fn stop(&self) -> Result<(), ControlError> {
-        windows::stop()
+        windows::stop(self.built_in_helper)
     }
     fn set_autostart(&self, enabled: bool) -> Result<(), ControlError> {
-        windows::set_autostart(enabled)
+        windows::set_autostart(self.built_in_helper, enabled)
     }
 }
 

@@ -12,10 +12,12 @@ connections. Some games refuse to run next to tools that do.
 
 Windows 11, 64-bit. Windows 10 should work too but has not been tested.
 
-1. Put `dodpi.exe` and `dodpi-service.exe` in the same folder.
-2. Open `dodpi.exe` and press **Start**. Windows asks for administrator
-   permission the first time, to install the service. After that, starting and
-   stopping needs no permission.
+1. Download `dodpi.exe` from the
+   [latest release](https://github.com/kureysalp/DODPI/releases/latest). It is
+   the only file you need.
+2. Open it and press **Start**. Windows asks for administrator permission the
+   first time, to install the service. After that, starting and stopping needs no
+   permission.
 3. Restart Discord if it was already open.
 4. If you use Discord in a browser, make sure the browser uses Windows' DNS. In
    Chrome: Settings > Privacy and security > Security > Use secure DNS, and
@@ -28,7 +30,14 @@ Windows 11, 64-bit. Windows 10 should work too but has not been tested.
 | Start / Stop | Turns it on or off. You can close the window; the service keeps running |
 | Start with Windows | Starts the service with the PC. Changing it needs administrator permission |
 
-The programs are not signed, so Windows SmartScreen may warn about them.
+The program is not signed, so Windows SmartScreen may warn about it: "More info",
+then "Run anyway". To check the download first, compare the output of
+`Get-FileHash dodpi.exe` with `SHA256SUMS.txt` from the same release.
+
+To update, download the new `dodpi.exe`, open it, and press **Stop** and then
+**Start**.
+
+DODPI is not made by or connected to Discord.
 
 ### Removing it
 
@@ -70,6 +79,9 @@ cargo test --workspace
 The programs end up in `target\release`. To try the engine without installing
 anything: `dodpi-service run`. To try the window without a service:
 `cargo run -p dodpi-gui --example mock`.
+
+`scripts\release.ps1` builds the files of a release into `dist`: a `dodpi.exe`
+with the service built in, licences and checksums.
 
 `scripts\elevated-smoke.ps1` tests the installed service. It needs administrator
 rights, installs DODPI and removes it again.

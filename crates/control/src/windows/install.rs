@@ -13,6 +13,7 @@ use windows_sys::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveF
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath};
 
+use super::helper::Helper;
 use super::{elevate, nrpt, scm, wide};
 use crate::{Error, Failure, ServiceState};
 
@@ -47,11 +48,11 @@ pub fn log_dir() -> Result<PathBuf, Error> {
 
 /// Whether the installed service is the same build as `helper`. When there is
 /// no helper there is nothing to update from, so what is installed is fine.
-pub(super) fn is_current(helper: &Path) -> bool {
-    let Ok(helper) = fs::read(helper) else {
+pub(super) fn is_current(helper: &Helper) -> bool {
+    let Ok(helper) = helper.contents() else {
         return true;
     };
-    installed_exe().is_ok_and(|exe| fs::read(exe).is_ok_and(|installed| installed == helper))
+    installed_exe().is_ok_and(|exe| fs::read(exe).is_ok_and(|installed| installed == *helper))
 }
 
 /// Installs the running program and the interface next to it, or updates what
@@ -172,7 +173,7 @@ fn remove_dir(dir: &Path) -> io::Result<()> {
 }
 
 /// A program stays locked for a moment after it ends, or while it is scanned.
-fn retry(mut action: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+pub(super) fn retry(mut action: impl FnMut() -> io::Result<()>) -> io::Result<()> {
     for _ in 0..10 {
         if action().is_ok() {
             return Ok(());

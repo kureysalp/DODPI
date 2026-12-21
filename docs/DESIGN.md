@@ -96,6 +96,11 @@ name and is inspected too, so it is fragmented as well.
 | `service` | `dodpi-service`: the service itself and a small command line. |
 | `gui` | `dodpi`: the window. |
 
+In a release, `dodpi.exe` contains `dodpi-service.exe`. To install, it unpacks
+that into a new temporary folder and runs it as administrator. The file is held
+open meanwhile, so that no other program can swap it. In a normal build the two
+programs are separate and have to be in the same folder.
+
 ## `dodpi-service` commands
 
 | Command | Needs admin | Effect |

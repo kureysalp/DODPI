@@ -30,6 +30,12 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=src/icon.rs");
+    println!("cargo:rerun-if-env-changed=DODPI_BUILT_IN_SERVICE");
+    println!("cargo:rustc-check-cfg=cfg(built_in_service)");
+    if let Ok(service) = std::env::var("DODPI_BUILT_IN_SERVICE") {
+        println!("cargo:rustc-cfg=built_in_service");
+        println!("cargo:rerun-if-changed={service}");
+    }
     if std::env::var("CARGO_CFG_TARGET_OS")? != "windows" {
         return Ok(());
     }

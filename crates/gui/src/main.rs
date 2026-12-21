@@ -3,8 +3,17 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 
+/// Set by `scripts/release.ps1`, so that the download is a single file.
+#[cfg(built_in_service)]
+const SERVICE: Option<&[u8]> = Some(include_bytes!(env!("DODPI_BUILT_IN_SERVICE")));
+#[cfg(not(built_in_service))]
+const SERVICE: Option<&[u8]> = None;
+
 fn main() -> ExitCode {
-    match dodpi_gui::run(Arc::new(dodpi_control::SystemController)) {
+    let controller = dodpi_control::SystemController {
+        built_in_helper: SERVICE,
+    };
+    match dodpi_gui::run(Arc::new(controller)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             report(&format!(
