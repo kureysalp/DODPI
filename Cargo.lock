@@ -752,6 +752,7 @@ dependencies = [
  "egui_kittest",
  "epaint_default_fonts",
  "ico",
+ "windows-sys 0.61.2",
  "winresource",
 ]
 

@@ -53,7 +53,7 @@ impl Failure {
             Self::NotInstalled => "The DODPI service is not installed",
             Self::Timeout => "The DODPI service did not respond in time",
             Self::Files => "Could not update the files in Program Files",
-            Self::ServiceManager => "Windows refused to change the DODPI service",
+            Self::ServiceManager => "Windows reported a problem with the DODPI service",
             Self::PendingRemoval => {
                 "Windows is still removing the old DODPI service. Close the Services window or restart the computer, then try again"
             }

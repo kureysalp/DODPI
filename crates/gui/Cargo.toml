@@ -12,3 +12,16 @@ path = "src/main.rs"
 
 [dependencies]
 dodpi-control.workspace = true
+eframe = { version = "0.35", default-features = false, features = ["accesskit", "glow", "wayland", "x11"] }
+# Only its text font is used, so the others are left out of the executable.
+epaint_default_fonts = "0.35"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+ico = "0.5"
+winresource = { version = "0.1", default-features = false }
+
+[dev-dependencies]
+egui_kittest = { version = "0.35", features = ["eframe"] }

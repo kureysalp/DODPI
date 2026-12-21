@@ -41,7 +41,11 @@ impl std::fmt::Display for ControlError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::ElevationDeclined => write!(f, "Administrator permission was declined"),
-            Self::HelperMissing(p) => write!(f, "Missing file: {}", p.display()),
+            Self::HelperMissing(p) => write!(
+                f,
+                "{} is missing. Extract all DODPI files into one folder and try again",
+                p.file_name().unwrap_or(p.as_os_str()).display()
+            ),
             Self::Failed(m) => write!(f, "{m}"),
             Self::Unsupported => write!(f, "Not supported on this operating system"),
         }

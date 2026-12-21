@@ -19,7 +19,13 @@ fn wide(s: impl AsRef<std::ffi::OsStr>) -> Vec<u16> {
 
 impl From<Error> for ControlError {
     fn from(e: Error) -> Self {
-        Self::Failed(e.to_string())
+        Self::Failed(match e.failure {
+            // These say it all; Windows' own words would only follow them.
+            Failure::NeedsAdmin | Failure::NotInstalled | Failure::PendingRemoval => {
+                e.failure.message().to_owned()
+            }
+            _ => e.to_string(),
+        })
     }
 }
 
@@ -95,6 +101,11 @@ mod tests {
     fn missing_helper_is_named() {
         let helper = Path::new(r"C:\no such folder\dodpi-service.exe");
         let error = run_helper(helper, "stop").unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .starts_with("dodpi-service.exe is missing.")
+        );
         assert!(matches!(error, ControlError::HelperMissing(path) if path == helper));
     }
 
