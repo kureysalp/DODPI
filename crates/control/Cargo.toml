@@ -6,5 +6,19 @@ rust-version.workspace = true
 publish.workspace = true
 description = "Service control, DNS policy, install and elevation"
 
-[dependencies]
-
+[target.'cfg(windows)'.dependencies]
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+windows-service = "0.8"
+# Same version windows-service and tokio use, so it is built once.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

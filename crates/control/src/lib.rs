@@ -1,7 +1,13 @@
 //! Everything that touches the operating system: service control, DNS policy,
 //! installation and elevation. The interface only depends on [`Controller`].
 
+mod failure;
+#[cfg(windows)]
+pub mod windows;
+
 use std::path::PathBuf;
+
+pub use failure::{Error, Failure};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ServiceState {
@@ -60,6 +66,23 @@ pub trait Controller: Send + Sync {
 #[derive(Debug, Default)]
 pub struct SystemController;
 
+#[cfg(windows)]
+impl Controller for SystemController {
+    fn status(&self) -> Result<ServiceStatus, ControlError> {
+        windows::status()
+    }
+    fn start(&self) -> Result<(), ControlError> {
+        windows::start()
+    }
+    fn stop(&self) -> Result<(), ControlError> {
+        windows::stop()
+    }
+    fn set_autostart(&self, enabled: bool) -> Result<(), ControlError> {
+        windows::set_autostart(enabled)
+    }
+}
+
+#[cfg(not(windows))]
 impl Controller for SystemController {
     fn status(&self) -> Result<ServiceStatus, ControlError> {
         Err(ControlError::Unsupported)

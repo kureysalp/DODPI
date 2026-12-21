@@ -9,3 +9,9 @@ description = "Background service and command line helper"
 [dependencies]
 dodpi-core.workspace = true
 dodpi-control.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "signal", "time"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8"
