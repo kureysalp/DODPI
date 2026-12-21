@@ -47,6 +47,21 @@ Discord servers
 * Voice audio is UDP to addresses Discord hands out, so it goes direct. Voice
   signalling (`*.discord.media`) goes through the relay.
 
+### Getting past SNI inspection
+
+The ClientHello is cut two letters into the registrable domain
+(`gateway.di` + `scord.gg`). A one-letter cut is not safe: the length byte of the
+next TLS record can happen to be the missing letter.
+
+Three ways of sending it are tried in order: two TLS records in one write, two
+records in separate TCP segments, one record whose first byte travels alone. The
+relay still holds the ClientHello until the server's first byte, so a failed
+attempt is repeated without the client noticing. The one that worked is tried
+first next time.
+
+A server may ask for a second ClientHello (HelloRetryRequest). It repeats the
+name and is inspected too, so it is fragmented as well.
+
 ## Rules
 
 * No kernel driver, no proxy settings, no adapter DNS changes, no hosts file.
@@ -56,6 +71,17 @@ Discord servers
   registry keys, so a crash or power cut cannot outlive a reboot.
 * The service runs as LocalSystem, so its executable and log live in
   `%ProgramFiles%\DODPI`, which normal users cannot write to.
+
+## Known limits
+
+* Browsers with their own secure DNS skip Windows' DNS policy, and so DODPI.
+* Plain `http://` links to Discord names fail while the service runs; only TLS
+  ports are relayed.
+* With Windows Fast Startup, "Shut down" hibernates services instead of stopping
+  them, so a running service is still running after the next start, whatever the
+  autostart setting. "Restart" is a real restart.
+* Discord's upload storage (`storage.googleapis.com`) is a Google address and is
+  deliberately left alone.
 
 ## Crates
 

@@ -7,4 +7,17 @@ publish.workspace = true
 description = "Discord-only DNS responder and TLS relay (cross-platform, no admin rights)"
 
 [dependencies]
+bytes = "1"
+h2 = "0.4"
+http = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+simple-dns = "0.13"
+socket2 = "0.6"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+webpki-roots = "1"
 
+[dev-dependencies]
+tokio = { version = "1", features = ["process", "rt-multi-thread", "signal"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
