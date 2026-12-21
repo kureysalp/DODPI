@@ -17,6 +17,8 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use mock::{MockController, Outcome};
 
+const TITLE: &str = "DODPI - Discord Only DPI";
+
 const CHECKBOX: &str = "Start with Windows";
 const DECLINED: &str = "Could not start. Administrator permission was declined.";
 
@@ -76,7 +78,7 @@ impl Window {
     fn heading(&self) -> Option<Rect> {
         let heading = self.harness.query_by_role(Role::Heading)?;
         let node = heading.accesskit_node();
-        assert!([node.label(), node.value()].contains(&Some("DODPI".into())));
+        assert!([node.label(), node.value()].contains(&Some(TITLE.into())));
         Some(heading.rect())
     }
 
@@ -480,7 +482,7 @@ fn a_short_window_drops_the_heading_rather_than_overlap() {
 #[test]
 fn the_heading_has_a_name() {
     let w = Window::open(MockController::new(ServiceState::Stopped, false));
-    assert_eq!(w.node("DODPI").accesskit_node().role(), Role::Heading);
+    assert_eq!(w.node(TITLE).accesskit_node().role(), Role::Heading);
 }
 
 #[test]

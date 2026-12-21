@@ -14,7 +14,7 @@ pub const WINDOW_SIZE: [f32; 2] = [360.0, 320.0];
 
 /// The program's name, for the title bar and the heading. Some window managers
 /// hide the title bar, so the window shows its name itself.
-pub const TITLE: &str = "DODPI";
+pub const TITLE: &str = "DODPI - Discord Only DPI";
 
 const MARGIN: f32 = 20.0;
 const HEADING_HEIGHT: f32 = 26.0;
@@ -104,7 +104,7 @@ fn heading(ui: &mut Ui, rect: Rect, palette: &Palette) {
         let title = RichText::new(TITLE)
             .font(theme::heading_font())
             .color(palette.text);
-        let title = ui.add(Label::new(title).selectable(false));
+        let title = ui.add(Label::new(title).selectable(false).truncate());
         title.ctx.accesskit_node_builder(title.id, |node| {
             node.set_role(accesskit::Role::Heading);
             node.set_label(TITLE); // Only plain labels are named by their text.
