@@ -85,3 +85,8 @@ with the service built in, licences and checksums.
 
 `scripts\elevated-smoke.ps1` tests the installed service. It needs administrator
 rights, installs DODPI and removes it again.
+
+## Licence
+
+[MIT](LICENSE). The packages built into `dodpi.exe` have their own licences, listed
+in `THIRD-PARTY-LICENSES.txt` with each release.
