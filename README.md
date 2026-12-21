@@ -17,6 +17,10 @@ Windows 11, 64-bit. Windows 10 should work too but has not been tested.
    permission the first time, to install the service. After that, starting and
    stopping needs no permission.
 3. Restart Discord if it was already open.
+4. If you use Discord in a browser, make sure the browser uses Windows' DNS. In
+   Chrome: Settings > Privacy and security > Security > Use secure DNS, and
+   choose "OS default (when available)" or turn it off. Any other choice there
+   goes around DODPI.
 
 | In the window | |
 | --- | --- |
@@ -38,8 +42,7 @@ This removes the service, its DNS rule and its files.
 
 ## If Discord still does not load
 
-* **In a browser:** turn off the browser's own "secure DNS". It bypasses the
-  Windows DNS rule DODPI relies on.
+* **In a browser:** check step 4 above, then restart the browser.
 * **Start fails because a port is in use:** another program is listening on
   `127.77.0.1`, or on port 443 or 53 of every address.
 * **Anything else:** the log is in `C:\Program Files\DODPI\logs`.
