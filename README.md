@@ -1,5 +1,7 @@
 # DODPI
 
+**English** | [Türkçe](README.tr.md)
+
 Makes Discord reachable where an internet provider blocks it, and leaves all
 other traffic alone.
 
